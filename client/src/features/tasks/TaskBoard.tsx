@@ -105,6 +105,9 @@ export const TaskBoard: FC = () => {
   const [sortBy, setSortBy] = useState<SortOption>("Newest");
   const [feedback, setFeedback] = useState<string>("");
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState<Status>("To Do");
+  const [isBulkUpdating, setIsBulkUpdating] = useState(false);
   const [page, setPage] = useState(1);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const saved = localStorage.getItem("task-board-theme");
@@ -193,12 +196,38 @@ export const TaskBoard: FC = () => {
     [pagedTasks],
   );
 
+  const visibleTaskIds = useMemo(() => pagedTasks.map((task) => task.id), [pagedTasks]);
+
+  const selectedVisibleCount = useMemo(() => {
+    return visibleTaskIds.filter((id) => selectedTaskIds.has(id)).length;
+  }, [visibleTaskIds, selectedTaskIds]);
+
+  const allVisibleSelected =
+    visibleTaskIds.length > 0 && selectedVisibleCount === visibleTaskIds.length;
+  const hasSelection = selectedTaskIds.size > 0;
+
   const totalCount = processed.all.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const completedCount = processed.all.filter((task) => task.status === "Done").length;
   const overdueCount = processed.all.filter(
     (task) => task.dueDate && task.status !== "Done" && new Date(task.dueDate) < new Date(),
   ).length;
+
+  useEffect(() => {
+    const availableIds = new Set(processed.all.map((task) => task.id));
+
+    setSelectedTaskIds((prev) => {
+      const next = new Set<string>();
+
+      prev.forEach((id) => {
+        if (availableIds.has(id)) {
+          next.add(id);
+        }
+      });
+
+      return next;
+    });
+  }, [processed.all]);
 
   const onTaskMutationSuccess = (message: string) => {
     setFeedback(message);
@@ -250,6 +279,76 @@ export const TaskBoard: FC = () => {
     } finally {
       setPendingMove(null);
     }
+  };
+
+  const toggleTaskSelection = (id: string, checked: boolean) => {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev);
+
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+
+      return next;
+    });
+  };
+
+  const toggleSelectAllVisible = (checked: boolean) => {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev);
+
+      visibleTaskIds.forEach((id) => {
+        if (checked) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      });
+
+      return next;
+    });
+  };
+
+  const clearSelection = () => {
+    setSelectedTaskIds(new Set());
+  };
+
+  const applyBulkStatus = async () => {
+    if (!selectedTaskIds.size) {
+      return;
+    }
+
+    const ids = Array.from(selectedTaskIds);
+    let successCount = 0;
+    let failCount = 0;
+
+    setIsBulkUpdating(true);
+
+    for (const id of ids) {
+      try {
+        await updateTask({ id, status: bulkStatus }).unwrap();
+        successCount += 1;
+      } catch {
+        failCount += 1;
+      }
+    }
+
+    setIsBulkUpdating(false);
+
+    if (successCount > 0 && failCount === 0) {
+      setFeedback(`Updated ${successCount} task(s) to ${bulkStatus}.`);
+      setSelectedTaskIds(new Set());
+      return;
+    }
+
+    if (successCount > 0 && failCount > 0) {
+      setFeedback(`Updated ${successCount} task(s). ${failCount} failed.`);
+      return;
+    }
+
+    setFeedback("Could not update selected tasks.");
   };
 
   if (isLoading) {
@@ -376,6 +475,54 @@ export const TaskBoard: FC = () => {
         ) : null}
       </section>
 
+      <section className="bulk-actions" aria-label="Bulk task actions">
+        <label className="bulk-select">
+          <input
+            type="checkbox"
+            checked={allVisibleSelected}
+            onChange={(event) => toggleSelectAllVisible(event.target.checked)}
+            disabled={!visibleTaskIds.length || isBulkUpdating}
+          />
+          Select page ({selectedVisibleCount}/{visibleTaskIds.length})
+        </label>
+
+        <span className="bulk-count">{selectedTaskIds.size} selected</span>
+
+        <label htmlFor="bulk-status" className="sr-only">
+          Bulk status
+        </label>
+        <select
+          id="bulk-status"
+          value={bulkStatus}
+          onChange={(event) => setBulkStatus(event.target.value as Status)}
+          disabled={!hasSelection || isBulkUpdating}
+        >
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>
+              Move to: {status}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          className="primary-btn"
+          onClick={() => void applyBulkStatus()}
+          disabled={!hasSelection || isBulkUpdating}
+        >
+          {isBulkUpdating ? "Updating..." : "Update Selected"}
+        </button>
+
+        <button
+          type="button"
+          className="ghost-btn"
+          onClick={clearSelection}
+          disabled={!hasSelection || isBulkUpdating}
+        >
+          Clear
+        </button>
+      </section>
+
       {feedback ? (
         <p className="feedback-banner">
           {feedback}
@@ -394,6 +541,8 @@ export const TaskBoard: FC = () => {
               key={status}
               status={status}
               tasks={groupedPaged[status]}
+              selectedTaskIds={selectedTaskIds}
+              onToggleTaskSelection={toggleTaskSelection}
               onDeleteSuccess={() => onTaskMutationSuccess("Task deleted.")}
               onDeleteError={() => onTaskMutationFailure("Delete failed. Please retry.")}
               onTaskUpdateSuccess={onTaskMutationSuccess}

@@ -6,6 +6,8 @@ import { TaskCard } from "./TaskCard";
 interface TaskColumnProps {
   status: Status;
   tasks: Task[];
+  selectedTaskIds: Set<string>;
+  onToggleTaskSelection: (id: string, checked: boolean) => void;
   onDeleteSuccess: () => void;
   onDeleteError: () => void;
   onTaskUpdateSuccess: (message: string) => void;
@@ -15,6 +17,8 @@ interface TaskColumnProps {
 export const TaskColumn: FC<TaskColumnProps> = ({
   status,
   tasks,
+  selectedTaskIds,
+  onToggleTaskSelection,
   onDeleteSuccess,
   onDeleteError,
   onTaskUpdateSuccess,
@@ -45,6 +49,8 @@ export const TaskColumn: FC<TaskColumnProps> = ({
                   >
                     <TaskCard
                       task={task}
+                      isSelected={selectedTaskIds.has(task.id)}
+                      onSelectionChange={(checked) => onToggleTaskSelection(task.id, checked)}
                       onDeleteSuccess={onDeleteSuccess}
                       onDeleteError={onDeleteError}
                       onTaskUpdateSuccess={onTaskUpdateSuccess}

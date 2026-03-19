@@ -6,6 +6,8 @@ import { openModal, setSelectedTaskId } from "./tasksSlice";
 
 interface TaskCardProps {
   task: Task;
+  isSelected: boolean;
+  onSelectionChange: (checked: boolean) => void;
   onDeleteSuccess: () => void;
   onDeleteError: () => void;
   onTaskUpdateSuccess: (message: string) => void;
@@ -42,6 +44,8 @@ const getDueMeta = (task: Task) => {
 
 export const TaskCard: FC<TaskCardProps> = ({
   task,
+  isSelected,
+  onSelectionChange,
   onDeleteSuccess,
   onDeleteError,
   onTaskUpdateSuccess,
@@ -116,7 +120,21 @@ export const TaskCard: FC<TaskCardProps> = ({
   return (
     <article className="task-card">
       <header className="task-card-header">
-        <h3>{task.title}</h3>
+        <div className="task-card-title-row">
+          <label
+            className="task-card-select"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={(event) => onSelectionChange(event.target.checked)}
+              aria-label={`Select task ${task.title}`}
+            />
+          </label>
+          <h3>{task.title}</h3>
+        </div>
         <span className={`priority-badge ${priorityClassMap[task.priority]}`}>
           {task.priority}
         </span>

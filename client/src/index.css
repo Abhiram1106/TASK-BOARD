@@ -139,6 +139,36 @@ textarea {
   font-size: 14px;
 }
 
+.bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #ffffffd9;
+}
+
+.bulk-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.bulk-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.bulk-actions select {
+  min-width: 170px;
+}
+
 .loading-state {
   display: grid;
   place-items: center;
@@ -306,9 +336,31 @@ textarea:focus {
   gap: 8px;
 }
 
+.task-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.task-card-select {
+  display: flex;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.task-card-select input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
 .task-card-header h3 {
   margin: 0;
   font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .priority-badge {
@@ -554,6 +606,16 @@ textarea:focus {
   border-color: #155e75;
 }
 
+[data-theme="dark"] .bulk-actions {
+  background: #0f172acc;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .bulk-select,
+[data-theme="dark"] .bulk-count {
+  color: #94a3b8;
+}
+
 [data-theme="dark"] .link-btn {
   color: #67e8f9;
 }
@@ -573,6 +635,15 @@ textarea:focus {
 
   .board-grid {
     grid-template-columns: 1fr;
+  }
+
+  .bulk-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bulk-actions select {
+    width: 100%;
   }
 
   .header-actions {
